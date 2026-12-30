@@ -15,6 +15,7 @@ import torch as _torch
 from lightning_fabric.utilities.warnings import (
     PossibleUserWarning as _PossibleUserWarning,
 )
+from pytorch_lightning.callbacks import EarlyStopping as _EarlyStopping
 from pytorch_lightning.callbacks import ModelCheckpoint as _ModelCheckpoint
 from torch.utils.data import DataLoader as _DataLoader
 from torch.utils.data import Sampler as _Sampler
@@ -1004,6 +1005,16 @@ def _create_parametric_callbacks(
     if threshold_esr is not None:
         callbacks.append(
             _ValidationStopping(monitor="ESR", stopping_threshold=threshold_esr)
+        )
+    auto_stop = learning_config.get("auto_stop") or {}
+    if auto_stop.get("enabled", False):
+        callbacks.append(
+            _EarlyStopping(
+                monitor="val_loss",
+                mode="min",
+                patience=auto_stop.get("patience", 40),
+                min_delta=auto_stop.get("min_delta", 1e-4),
+            )
         )
     return callbacks
 

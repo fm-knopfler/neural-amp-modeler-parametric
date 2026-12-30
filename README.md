@@ -117,6 +117,24 @@ your knobs' default positions, which loads in the stock NAM plugin like any ordi
 for A/B'ing your parametric model against a conventional one, but it is not the parametric model
 itself. ConcatWaveNet runs produce only `model_parametric.nam`.
 
+### Optional auto-stop
+
+Parametric training can stop early once held-out validation loss (`val_loss`) plateaus. It is
+**opt-in** — without an `auto_stop` block (or with `"enabled": false`) training runs to
+`trainer.max_epochs`. Add this to your `learning.json`:
+
+```json
+"auto_stop": {
+  "enabled": true,
+  "patience": 40,
+  "min_delta": 1e-4
+}
+```
+
+`patience` is the number of validation checks without an improvement greater than `min_delta`
+before stopping (defaults 40 and `1e-4`). The best checkpoint is still selected normally and
+exported as `model_parametric.nam`.
+
 ### Training in a container (Podman)
 
 With Podman and NVIDIA CDI available, build the image from the repo root:

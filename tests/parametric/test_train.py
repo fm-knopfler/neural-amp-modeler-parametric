@@ -7,6 +7,7 @@ from typing import cast as _cast
 import numpy as _np
 import pytest as _pytest
 import torch as _torch
+from pytorch_lightning.callbacks import EarlyStopping as _EarlyStopping
 
 from nam.data import Dataset as _Dataset
 from nam.data import np_to_wav as _np_to_wav
@@ -354,6 +355,46 @@ def test_parametric_callbacks_include_validation_stopping():
     ]
     assert len(validation_stopping) == 1
     assert validation_stopping[0].monitor == "ESR"
+
+
+def test_parametric_callbacks_include_auto_stop():
+    callbacks = _create_parametric_callbacks(
+        {
+            "trainer": {},
+            "auto_stop": {"enabled": True, "patience": 12, "min_delta": 2e-5},
+        }
+    )
+
+    early_stopping = [
+        callback for callback in callbacks if isinstance(callback, _EarlyStopping)
+    ]
+    assert len(early_stopping) == 1
+    assert early_stopping[0].monitor == "val_loss"
+    assert early_stopping[0].mode == "min"
+    assert early_stopping[0].patience == 12
+    # EarlyStopping negates min_delta internally for mode="min".
+    assert early_stopping[0].min_delta == _pytest.approx(-2e-5)
+
+
+def test_parametric_callbacks_auto_stop_defaults_and_disabled():
+    enabled_callbacks = _create_parametric_callbacks(
+        {"trainer": {}, "auto_stop": {"enabled": True}}
+    )
+    early_stopping = [
+        callback
+        for callback in enabled_callbacks
+        if isinstance(callback, _EarlyStopping)
+    ]
+    assert len(early_stopping) == 1
+    assert early_stopping[0].patience == 40
+    assert early_stopping[0].min_delta == _pytest.approx(-1e-4)
+
+    for config in (
+        {"trainer": {}},
+        {"trainer": {}, "auto_stop": {"enabled": False}},
+    ):
+        callbacks = _create_parametric_callbacks(config)
+        assert not any(isinstance(callback, _EarlyStopping) for callback in callbacks)
 
 
 def test_parametric_plot_label_uses_output_filename():
