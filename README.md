@@ -117,6 +117,23 @@ your knobs' default positions, which loads in the stock NAM plugin like any ordi
 for A/B'ing your parametric model against a conventional one, but it is not the parametric model
 itself. ConcatWaveNet runs produce only `model_parametric.nam`.
 
+### Training in a container (Podman)
+
+With Podman and NVIDIA CDI available, build the image from the repo root:
+
+```bash
+podman build -t nam-parametric -f Dockerfile .
+```
+
+Run training from the project folder containing `data.json`:
+
+```bash
+podman run --rm --device nvidia.com/gpu=all --userns=keep-id \
+  -v "$PWD":/work:Z -w /work \
+  nam-parametric \
+  nam-full-parametric data.json model_hyper.json learning_hyper.json outputs --no-show
+```
+
 ### Which architecture?
 
 ConcatWaveNet is the default. HyperWaveNet generates its weights whenever the knob values change,
